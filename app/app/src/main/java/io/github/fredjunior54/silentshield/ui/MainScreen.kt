@@ -109,20 +109,25 @@ internal fun MainScreen(
 private fun BlockingSwitch(checked: Boolean, enabled: Boolean, onToggle: (Boolean) -> Unit) {
     Row(
         modifier =
-            Modifier.heightIn(min = MaterialTheme.spacing.touchTarget)
+            Modifier.fillMaxWidth()
+                .heightIn(min = MaterialTheme.spacing.touchTarget)
                 .toggleable(
                     checked,
                     enabled = enabled,
                     role = Role.Switch,
                     onValueChange = onToggle,
-                )
-                .padding(horizontal = MaterialTheme.spacing.large),
+                ),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_shield),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             text = stringResource(R.string.block_non_contacts),
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f),
         )
         Switch(checked = checked, enabled = enabled, onCheckedChange = null)
     }

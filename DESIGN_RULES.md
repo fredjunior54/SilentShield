@@ -14,7 +14,8 @@ Use Material You (Android Expressive), as in LocalBell, for this phone-first And
 
 ## Components
 
-- Keep the logo centered above the blocking switch. Use a Material dialog for About and outlined Material Symbols for icon-only actions. Use Material icon buttons in the app bar and text buttons in the dialog.
+- Keep the logo centered above the blocking switch. Give setting rows the full content width, with a leading icon and label on the left and the control on the right. Make the entire switch row interactive.
+- Use Material Symbols Outlined for icons. Use a Material dialog for About, icon buttons in the app bar, and text buttons in the dialog.
 - Avoid decorative gradients, arbitrary dimensions, infinite decorative motion, and filler copy. Keep visible text and accessibility labels in English resources.
 - Preserve edge-to-edge insets, contrast, and predictive back. Verify the fixed palette in both system modes.
 

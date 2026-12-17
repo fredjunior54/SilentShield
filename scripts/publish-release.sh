@@ -3,6 +3,32 @@ set -euo pipefail
 
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 status() { printf '%s\n' "$*" >&2; }
+
+build_signed_apk() (
+    local source=$1 signing_dir aliases
+    signing_dir=${ANDROID_SIGNING_DIR:-"$HOME/ansible-Arch-Linux/android-signing"}
+    SILENTSHIELD_KEYSTORE=${SILENTSHIELD_KEYSTORE:-"$signing_dir/release.p12"}
+    [[ -f $SILENTSHIELD_KEYSTORE && -r $SILENTSHIELD_KEYSTORE ]] ||
+        fail 'Set ANDROID_SIGNING_DIR to the shared signing directory or provide SILENTSHIELD_KEYSTORE.'
+    SILENTSHIELD_KEYSTORE=$(realpath -- "$SILENTSHIELD_KEYSTORE")
+    if [[ -z ${KEYSTORE_PASSWORD:-} && -r $signing_dir/release-password ]]; then
+        KEYSTORE_PASSWORD=$(<"$signing_dir/release-password")
+    fi
+    [[ -n ${KEYSTORE_PASSWORD:-} ]] || fail 'Provide KEYSTORE_PASSWORD or the local release-password file.'
+    export SILENTSHIELD_KEYSTORE KEYSTORE_PASSWORD
+
+    if [[ -z ${KEY_ALIAS:-} ]]; then
+        aliases=$(keytool -J-Duser.language=en -J-Duser.country=US -list -keystore "$SILENTSHIELD_KEYSTORE" \
+            -storepass:env KEYSTORE_PASSWORD 2>/dev/null | sed -nE 's/^([^,]+),.*PrivateKeyEntry.*/\1/p') ||
+            fail 'Could not unlock the keystore; check the local signing configuration.'
+        [[ -n $aliases && $aliases != *$'\n'* ]] || fail 'Set KEY_ALIAS when the keystore does not have exactly one private key.'
+        KEY_ALIAS=$aliases
+    fi
+    export KEY_ALIAS KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}
+    cd "$source/app"
+    ./gradlew assembleRelease --no-daemon
+)
+
 [[ $# == 0 ]] || fail 'Usage: scripts/publish-release.sh'
 cd "$(git rev-parse --show-toplevel)"
 root=$PWD
@@ -70,11 +96,6 @@ if [[ ! -e $retained ]]; then
     jq -e '(.assets // []) | length == 0' <<< "$release" >/dev/null ||
         fail 'Recover the retained APK before retrying a draft that already has assets.'
     [[ -d $sdk ]] || fail 'Set ANDROID_HOME to the Android SDK.'
-    [[ -f ${SILENTSHIELD_KEYSTORE:-} && -n ${KEYSTORE_PASSWORD:-} && -n ${KEY_ALIAS:-} ]] ||
-        fail 'Set SILENTSHIELD_KEYSTORE, KEYSTORE_PASSWORD, and KEY_ALIAS before publishing.'
-    SILENTSHIELD_KEYSTORE=$(realpath -- "$SILENTSHIELD_KEYSTORE")
-    export SILENTSHIELD_KEYSTORE
-    export KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}
     shopt -s nullglob
     signers=("$sdk"/build-tools/*/apksigner)
     [[ ${#signers[@]} -gt 0 ]] || fail 'Install Android SDK build tools.'
@@ -87,7 +108,7 @@ if [[ ! -e $retained ]]; then
     mkdir "$work/source" "$work/verified"
     git archive "$head" | tar -x -C "$work/source"
     status "Building the signed APK for $tag ($head)."
-    (cd "$work/source/app" && ./gradlew assembleRelease)
+    build_signed_apk "$work/source"
     built=$work/source/app/app/build/outputs/apk/release/app-release.apk
     [[ -f $built ]] || fail 'Gradle did not produce the signed APK.'
     "$signer" verify "$built"

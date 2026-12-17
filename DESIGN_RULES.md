@@ -6,7 +6,7 @@ Use Material You (Android Expressive), as in LocalBell, for this phone-first And
 
 ## Theme tokens
 
-- `Color.kt`: Use Catppuccin Mocha Base and Mantle for backgrounds, Text for content, Mauve for primary actions, and Red for errors. Use Material color roles, not inline colors.
+- `Color.kt`: Use Catppuccin Mocha Base and Mantle for backgrounds, Text for content, Mauve for primary actions, and Red for errors. Use Text for “Silent” and the named Mocha Blue token for “Shield” in the wordmark. Use Material color roles and theme tokens, not inline colors.
 - `Type.kt`: Use Material roles with the Android system sans-serif family and the 12, 14, 16, 22, 28, 32, and 48 sp scale.
 - `Shape.kt`: Use the five Material shape roles at 4, 8, 12, 16, and 28 dp.
 - `Spacing.kt`: Use the 4 dp spacing grid, named artwork bounds, and a minimum 48 dp touch target.

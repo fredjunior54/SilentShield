@@ -36,7 +36,8 @@ internal fun AboutDialog(onDismiss: () -> Unit) {
     var linkFailed by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.app_name)) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { SilentShieldWordmark() },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),

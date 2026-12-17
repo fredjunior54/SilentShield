@@ -101,7 +101,7 @@ GIT_INDEX_FILE=$index git add -A -- "${paths[@]}"
 for path in "${metadata[@]}"; do
     cp "$work/tree/$path" "$root/$path"
 done
-GIT_INDEX_FILE=$index git add -A -- "${paths[@]}"
+GIT_INDEX_FILE=$index git add -A -- "${metadata[@]}"
 expected=$(GIT_INDEX_FILE=$index git write-tree)
 git add -A -- "${paths[@]}"
 git diff --cached --check -- "${paths[@]}"

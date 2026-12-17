@@ -16,6 +16,7 @@ private val Mauve = Color(0xFFCBA6F7)
 private val Lavender = Color(0xFFB4BEFE)
 private val Teal = Color(0xFF94E2D5)
 private val Red = Color(0xFFF38BA8)
+internal val WordmarkBlue = Color(0xFF89B4FA)
 
 internal val MochaColorScheme =
     darkColorScheme(

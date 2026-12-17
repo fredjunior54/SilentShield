@@ -1,6 +1,7 @@
 <resources>
+    <color name="mocha_base">#1E1E2E</color>
     <style name="Theme.SilentShield" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#1E1E2E</item>
-        <item name="android:windowSplashScreenBackground">#1E1E2E</item>
+        <item name="android:windowBackground">@color/mocha_base</item>
+        <item name="android:windowSplashScreenBackground">@color/mocha_base</item>
     </style>
 </resources>

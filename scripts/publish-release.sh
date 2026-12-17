@@ -45,12 +45,14 @@ repo=fredjunior54/SilentShield
 origin=git@github.com:$repo.git
 [[ $(git remote get-url origin) == "$origin" && $(git remote get-url --push --all origin) == "$origin" ]] ||
     fail 'Origin must point only to SilentShield on GitHub over SSH.'
-head=$(git rev-parse HEAD)
-metadata=$(git show "$head:app/app/build.gradle.kts")
+# Publish the latest pushed snapshot, not the caller's checkout or uncommitted files.
+git fetch --no-tags origin refs/heads/main
+commit=$(git rev-parse 'FETCH_HEAD^{commit}')
+metadata=$(git show "$commit:app/app/build.gradle.kts")
 version=$(sed -nE 's/^[[:space:]]*versionName = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' <<< "$metadata")
 code=$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+)$/\1/p' <<< "$metadata")
 [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && $code =~ ^[1-9][0-9]*$ ]] ||
-    fail 'HEAD does not contain valid Android version fields.'
+    fail 'origin/main does not contain valid Android version fields.'
 tag=v$version
 ref=refs/tags/$tag
 apk=silentshield-$version.apk
@@ -87,16 +89,13 @@ if [[ $release != '{}' ]]; then
         [[ $id =~ ^[0-9]+$ ]] || fail 'Unexpected release metadata.'
 fi
 
-# Use the checked-in snapshot, not the caller's uncommitted files.
-git fetch --no-tags origin refs/heads/main
-git merge-base --is-ancestor "$head" FETCH_HEAD || fail 'The selected commit is not on origin/main.'
 remote=$(git ls-remote origin "$ref" "$ref^{}")
 if [[ -n $remote ]]; then
     target=$(awk -v ref="$ref" '$2 == ref { direct = $1 } $2 == ref "^{}" { peeled = $1 } END { print (peeled ? peeled : direct) }' <<< "$remote")
-    [[ $target == "$head" ]] || fail 'Remote tag points to another commit.'
+    [[ $target == "$commit" ]] || fail 'Remote tag points to another commit.'
 fi
 if git show-ref --verify --quiet "$ref"; then
-    [[ $(git rev-parse "$ref^{commit}") == "$head" ]] || fail 'Local tag points to another commit.'
+    [[ $(git rev-parse "$ref^{commit}") == "$commit" ]] || fail 'Local tag points to another commit.'
 fi
 
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
@@ -115,24 +114,24 @@ if [[ ! -e $retained ]]; then
     work=$(mktemp -d "$cache/work.XXXXXXXX")
     trap 'rm -rf -- "$work"' EXIT
     mkdir "$work/source" "$work/verified"
-    git archive "$head" | tar -x -C "$work/source"
-    status "Building the signed APK for $tag ($head)."
+    git archive "$commit" | tar -x -C "$work/source"
+    status "Building the signed APK for $tag ($commit)."
     build_signed_apk "$work/source"
     built=$work/source/app/app/build/outputs/apk/release/app-release.apk
     [[ -f $built ]] || fail 'Gradle did not produce the signed APK.'
     "$signer" verify "$built"
     package=$("$aapt" dump badging "$built")
     expected="package: name='io.github.fredjunior54.silentshield' versionCode='$code' versionName='$version'"
-    [[ $package == "$expected"* ]] || fail 'APK package or version does not match HEAD.'
+    [[ $package == "$expected"* ]] || fail 'APK package or version does not match the release commit.'
     cp "$built" "$work/verified/$apk"
-    printf '%s\n' "$head" > "$work/verified/commit"
+    printf '%s\n' "$commit" > "$work/verified/commit"
     (cd "$work/verified" && sha256sum -- "$apk" > SHA256SUMS)
     mv -T "$work/verified" "$retained"
 else
     status "Reusing the verified APK for $tag."
 fi
 [[ -d $retained && ! -L $retained && -f $retained/commit && -f $retained/SHA256SUMS &&
-   -f $retained/$apk && ! -L $retained/$apk && $(<"$retained/commit") == "$head" ]] ||
+   -f $retained/$apk && ! -L $retained/$apk && $(<"$retained/commit") == "$commit" ]] ||
     fail 'Retained APK does not belong to the selected commit.'
 checksum=$(cd "$retained" && sha256sum -- "$apk")
 [[ $checksum == "$(<"$retained/SHA256SUMS")" ]] || fail 'Retained APK checksum mismatch.'
@@ -160,12 +159,12 @@ cp "$retained/$apk" "$scratch"
 mv -T "$scratch" "$root/dist/$apk"
 
 if [[ -z $remote ]]; then
-    if ! git show-ref --verify --quiet "$ref"; then git tag -a "$tag" "$head" -m "Release $tag"; fi
+    if ! git show-ref --verify --quiet "$ref"; then git tag -a "$tag" "$commit" -m "Release $tag"; fi
     git push origin "$ref:$ref"
 fi
 if [[ -z $id ]]; then
     status "Creating release draft $tag."
-    release=$(api --method POST "repos/$repo/releases" -f "tag_name=$tag" -f "target_commitish=$head" \
+    release=$(api --method POST "repos/$repo/releases" -f "tag_name=$tag" -f "target_commitish=$commit" \
         -F draft=true -F generate_release_notes=true)
     id=$(jq -er --arg tag "$tag" 'select(.draft == true and .tag_name == $tag) | .id' <<< "$release")
     [[ $id =~ ^[0-9]+$ ]] || fail 'Unexpected draft ID.'
@@ -174,13 +173,10 @@ fi
 endpoint="https://uploads.github.com/repos/$repo/releases/$id/assets"
 [[ $(jq -er .upload_url <<< "$release") == "$endpoint{?name,label}" ]] || fail 'Unexpected upload URL.'
 if jq -e '.assets | length == 0' <<< "$release" >/dev/null; then
-    status "Uploading $apk."
-    token=$(gh auth token --hostname github.com)
-    curl --fail-with-body --progress-bar --show-error --output /dev/null \
-        --config <(printf 'header = "Authorization: Bearer %s"\n' "$token") \
-        --header 'Content-Type: application/vnd.android.package-archive' \
-        --data-binary "@$retained/$apk" "$endpoint?name=$apk"
-    unset token
+    status "Uploading $apk ($(stat -c '%s' -- "$retained/$apk") bytes)."
+    gh release upload "$tag" "$retained/$apk" --repo "github.com/$repo" ||
+        fail "Upload failed for $tag. Rerun the publisher to resume the draft."
+    status "GitHub accepted $apk."
 fi
 
 release=$(api "repos/$repo/releases/$id")
@@ -188,7 +184,7 @@ if ! matches <<< "$release" || ! jq -e '.draft == true and (.assets | length == 
     fail 'Draft must contain exactly one APK with the expected checksum.'
 fi
 status "Publishing $tag."
-api --method PATCH "repos/$repo/releases/$id" -F draft=false >/dev/null
+api --method PATCH "repos/$repo/releases/$id" -F draft=false -f make_latest=true >/dev/null
 release=$(api "repos/$repo/releases/$id")
 if ! matches <<< "$release" || ! jq -e '.draft == false and (.assets | length == 1)' <<< "$release" >/dev/null; then
     fail 'Public release could not be verified.'

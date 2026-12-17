@@ -6,10 +6,19 @@ status() { printf '%s\n' "$*" >&2; }
 
 build_signed_apk() (
     local source=$1 signing_dir aliases
+    local -a keys
     signing_dir=${ANDROID_SIGNING_DIR:-"$HOME/ansible-Arch-Linux/android-signing"}
-    SILENTSHIELD_KEYSTORE=${SILENTSHIELD_KEYSTORE:-"$signing_dir/release.p12"}
-    [[ -f $SILENTSHIELD_KEYSTORE && -r $SILENTSHIELD_KEYSTORE ]] ||
-        fail 'Set ANDROID_SIGNING_DIR to the shared signing directory or provide SILENTSHIELD_KEYSTORE.'
+    case $signing_dir in
+        \$HOME/*) signing_dir=$HOME/${signing_dir#\$HOME/} ;;
+    esac
+    if [[ -z ${SILENTSHIELD_KEYSTORE:-} ]]; then
+        [[ -d $signing_dir ]] || fail 'Set ANDROID_SIGNING_DIR to the local signing directory.'
+        shopt -s nullglob
+        keys=("$signing_dir"/*.jks "$signing_dir"/*.keystore "$signing_dir"/*.p12)
+        [[ ${#keys[@]} -eq 1 ]] || fail 'Expected exactly one .jks, .keystore, or .p12 in ANDROID_SIGNING_DIR.'
+        SILENTSHIELD_KEYSTORE=${keys[0]}
+    fi
+    [[ -f $SILENTSHIELD_KEYSTORE && -r $SILENTSHIELD_KEYSTORE ]] || fail 'The signing keystore is not readable.'
     SILENTSHIELD_KEYSTORE=$(realpath -- "$SILENTSHIELD_KEYSTORE")
     if [[ -z ${KEYSTORE_PASSWORD:-} && -r $signing_dir/release-password ]]; then
         KEYSTORE_PASSWORD=$(<"$signing_dir/release-password")

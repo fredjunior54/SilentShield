@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">SilentShield</h1>
-<p align="center"><strong>Version 0.0.1</strong></p>
+<p align="center"><strong>Version 0.0.2</strong></p>
 <p align="center"><strong>Block calls from numbers outside your contacts.</strong></p>
 
 <p align="center">

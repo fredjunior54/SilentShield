@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -75,34 +74,31 @@ internal fun MainScreen(
             )
         },
     ) { insets ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
-            Column(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .heightIn(min = maxHeight)
-                        .padding(MaterialTheme.spacing.section),
-                verticalArrangement =
-                    Arrangement.spacedBy(MaterialTheme.spacing.section, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                val logo = painterResource(R.drawable.app_logo)
-                Image(
-                    painter = logo,
-                    contentDescription = null,
-                    modifier =
-                        Modifier.widthIn(max = MaterialTheme.spacing.logoWidth).fillMaxWidth(),
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(insets)
+                    .consumeWindowInsets(insets)
+                    .verticalScroll(rememberScrollState())
+                    .padding(MaterialTheme.spacing.section),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.section),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val logo = painterResource(R.drawable.app_logo)
+            Image(
+                painter = logo,
+                contentDescription = null,
+                modifier = Modifier.widthIn(max = MaterialTheme.spacing.logoWidth).fillMaxWidth(),
+            )
+            BlockingSwitch(checked, enabled, onToggle)
+            if (message != null) {
+                Text(
+                    text = stringResource(message),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
-                BlockingSwitch(checked, enabled, onToggle)
-                if (message != null) {
-                    Text(
-                        text = stringResource(message),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
             }
         }
     }

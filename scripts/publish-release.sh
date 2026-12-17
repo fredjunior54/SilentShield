@@ -4,6 +4,18 @@ set -euo pipefail
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 status() { printf '%s\n' "$*" >&2; }
 
+upload_apk() (
+    set +x
+    local endpoint=$1 path=$2 token response
+    token=$(gh auth token --hostname github.com) || fail 'Could not obtain GitHub authorization.'
+    [[ -n $token && $token != *$'\n'* && $token != *$'\r'* ]] || fail 'Invalid GitHub authorization.'
+    response=$(curl -q --http1.1 --proto '=https' --connect-timeout 10 --max-time 900 \
+        --progress-bar --show-error --fail --output /dev/null --write-out '%{http_code}' \
+        --header @- --header 'Expect:' --header 'Content-Type: application/vnd.android.package-archive' \
+        --data-binary "@$path" "$endpoint?name=${path##*/}" <<< "Authorization: Bearer $token") || return 1
+    [[ $response == 201 ]]
+)
+
 build_signed_apk() (
     local source=$1 signing_dir aliases
     local -a keys
@@ -174,7 +186,7 @@ endpoint="https://uploads.github.com/repos/$repo/releases/$id/assets"
 [[ $(jq -er .upload_url <<< "$release") == "$endpoint{?name,label}" ]] || fail 'Unexpected upload URL.'
 if jq -e '.assets | length == 0' <<< "$release" >/dev/null; then
     status "Uploading $apk ($(stat -c '%s' -- "$retained/$apk") bytes)."
-    gh release upload "$tag" "$retained/$apk" --repo "github.com/$repo" ||
+    upload_apk "$endpoint" "$retained/$apk" ||
         fail "Upload failed for $tag. Rerun the publisher to resume the draft."
     status "GitHub accepted $apk."
 fi

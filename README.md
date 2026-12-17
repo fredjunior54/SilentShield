@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center"><img src="assets/wordmark.svg" width="280" alt="SilentShield"></h1>
-<p align="center"><strong>Version 0.0.8</strong></p>
+<p align="center"><strong>Version 0.0.9</strong></p>
 <p align="center"><strong>Block calls from numbers outside your contacts.</strong></p>
 
 <p align="center">
@@ -41,7 +41,7 @@ The debug APK is at `app/app/build/outputs/apk/debug/app-debug.apk` relative to 
 
 Use `scripts/bump-version.sh` to test, bump, commit, and push a patch. Publishing is separate and reserved for Fred Junior; see [AGENTS.md](AGENTS.md).
 
-Run `scripts/publish-release.sh` to publish the version at the tip of `origin/main`. It creates the version tag and uploads the signed APK with GitHub CLI. It verifies the draft's APK checksum before publishing the release. If that version is already public, it exits without changing the release.
+Run `scripts/publish-release.sh` to publish the version at the tip of `origin/main`. It creates the version tag and uploads the signed APK to GitHub with progress output. It verifies the draft's APK checksum before publishing the release. If that version is already public, it exits without changing the release.
 
 The manual publisher uses the shared Android signing directory at `~/ansible-Arch-Linux/android-signing` by default. Set `ANDROID_SIGNING_DIR` to use a different directory; the publisher resolves a literal `$HOME/` prefix. It expects one `.p12`, `.jks`, or `.keystore` file and reads `release-password` locally. It selects the private key if there is exactly one. The `SILENTSHIELD_KEYSTORE`, `KEYSTORE_PASSWORD`, and `KEY_ALIAS` variables override those defaults; `KEY_PASSWORD` defaults to the keystore password. Never commit signing files or passwords.
 

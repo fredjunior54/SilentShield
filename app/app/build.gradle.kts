@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.fredjunior54.silentshield"
         minSdk = 34
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.0.8"
+        versionCode = 10
+        versionName = "0.0.9"
     }
 
     val keystore = providers.environmentVariable("SILENTSHIELD_KEYSTORE")

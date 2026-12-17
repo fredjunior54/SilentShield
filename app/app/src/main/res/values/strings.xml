@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">SilentShield</string>
+    <string name="block_non_contacts">Block non-contacts</string>
+    <string name="loading_settings">Loading settings…</string>
+    <string name="cannot_read_settings">Can’t read your settings. Reopen SilentShield to try again.</string>
+    <string name="cannot_save_settings">Can’t save your settings. Try again.</string>
+    <string name="screening_role_needed">Android needs your permission to let SilentShield screen calls.</string>
+    <string name="screening_unavailable">Call screening isn’t available on this device.</string>
+    <string name="about_action">About SilentShield</string>
+    <string name="about_description">Blocks eligible incoming calls from numbers outside your contacts. Screening stays on your phone.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_maintainer">Maintained by Fred Junior</string>
+    <string name="about_close">Close</string>
+    <string name="about_project_page">Project page</string>
+    <string name="about_browser_unavailable">No browser is available to open the project page.</string>
+</resources>

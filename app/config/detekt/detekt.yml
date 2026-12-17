@@ -1,0 +1,8 @@
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+style:
+  MagicNumber:
+    excludes: ['**/ui/theme/**', '**/test/**']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
